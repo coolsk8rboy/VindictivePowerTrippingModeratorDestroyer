@@ -1,0 +1,7 @@
+{
+  "Tooltip_OpRebirth_SignalFlare": "Right-click to fire it outdoors. It burns red for a minute. Aircraft may see it, and so will the dead nearby.",
+  "Tooltip_OpRebirth_Leaflet": "Dropped from a helicopter. Right-click to read it.",
+  "Tooltip_OpRebirth_StrikeBeacon": "An air support beacon from a military helicopter. Right-click outdoors to call one airstrike on the spot you're facing, about 35 tiles ahead. Single use.",
+  "Tooltip_OpRebirth_LurePod": "A military acoustic decoy canister dropped to pull the dead into one spot. Right-click to shut it off, or dismantle a silent pod for a battery and electronics.",
+  "Tooltip_OpRebirth_BlackBox": "An armored flight data recorder pulled from a helicopter wreck. Right-click to decode its last coordinates and pin a downed aircraft onto your world map."
+}

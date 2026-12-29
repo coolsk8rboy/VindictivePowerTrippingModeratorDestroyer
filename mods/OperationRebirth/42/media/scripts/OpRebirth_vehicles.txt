@@ -1,0 +1,132 @@
+module Base
+{
+    /* Plytz's Knox Airspace: the helicopter wreck a crash leaves and the crate a supply drop lands as.
+       Static "vehicles" like the game's burnt-out cars: no engine, no wheels, no key, a hold for loot.
+       Our own models (centimetre FBX, Z up), so model scale 1.0 keeps every size below in metres. */
+
+    model OpRebirthWreck
+    {
+        mesh = vehicles/OpRebirth_Wreck,
+        shader = vehicle,
+        scale = 0.01,
+    }
+
+    model OpRebirthCrate
+    {
+        mesh = vehicles/OpRebirth_Crate,
+        shader = vehicle,
+        scale = 0.01,
+    }
+
+    vehicle OpRebirthWreck
+    {
+        neverSpawnKey = true,
+
+        model
+        {
+            file = OpRebirthWreck,
+            scale = 1.0,
+            offset = 0 0 0,
+        }
+
+        /* skin 0: military paint, skin 1: civilian paint */
+        skin
+        {
+            texture = Vehicles/OpRebirth_Wreck_Military,
+        }
+
+        skin
+        {
+            texture = Vehicles/OpRebirth_Wreck_Civil,
+        }
+
+        extents = 2.9000 2.6000 9.6000,
+        mass = 3000,
+        physicsChassisShape = 2.9000 2.6000 9.6000,
+        centerOfMassOffset = 0.0000 1.3000 0.0000,
+        shadowExtents = 4.0000 12.0000,
+        shadowOffset = 0.0000 -1.5000,
+
+        /* the open cabin door on the right-hand side */
+        area OpRebirthWreckage
+        {
+            xywh = -1.8000 -1.0000 1.4000 2.8000,
+        }
+
+        part OpRebirthWreckage
+        {
+            area = OpRebirthWreckage,
+            category = bodywork,
+            itemType = Base.NormalTrunk,
+            mechanicRequireKey = false,
+            repairMechanic = false,
+
+            container
+            {
+                capacity = 80,
+                conditionAffectsCapacity = false,
+                test = Vehicles.ContainerAccess.TruckBedOpen,
+                soundMap = ContainerPut VehicleTrunkTransferItem,
+                soundMap = ContainerTake VehicleTrunkTransferItem,
+            }
+
+            lua
+            {
+                create = Vehicles.Create.Default,
+            }
+        }
+    }
+
+    vehicle OpRebirthCrate
+    {
+        neverSpawnKey = true,
+
+        model
+        {
+            file = OpRebirthCrate,
+            scale = 1.0,
+            offset = 0 0 0,
+        }
+
+        skin
+        {
+            texture = Vehicles/OpRebirth_Crate,
+        }
+
+        extents = 1.5000 1.1500 1.6000,
+        mass = 400,
+        physicsChassisShape = 1.5000 1.1500 1.6000,
+        centerOfMassOffset = 0.0000 0.5750 0.0000,
+        shadowExtents = 1.9000 2.0000,
+        shadowOffset = 0.0000 0.0000,
+
+        /* reach in from any side */
+        area OpRebirthCrate
+        {
+            xywh = 0.0000 0.0000 3.0000 3.1000,
+        }
+
+        part OpRebirthCrate
+        {
+            area = OpRebirthCrate,
+            category = bodywork,
+            itemType = Base.NormalTrunk,
+            mechanicRequireKey = false,
+            repairMechanic = false,
+
+            container
+            {
+                capacity = 60,
+                conditionAffectsCapacity = false,
+                test = Vehicles.ContainerAccess.TruckBedOpen,
+                soundMap = ContainerPut VehicleTrunkTransferItem,
+                soundMap = ContainerTake VehicleTrunkTransferItem,
+            }
+
+            lua
+            {
+                create = Vehicles.Create.Default,
+            }
+        }
+    }
+}

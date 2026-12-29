@@ -1,0 +1,187 @@
+module Base
+{
+	/* Air-raid siren: civil-defence siren recorded in St. Paul, Minnesota, by Techtonic (Wikimedia Commons), public domain. See rebirth/sounds/SOURCES.md. */
+	/* Jet flyby: "F-18 pass 02" by FreqMan (Freesound 135496), CC0. See rebirth/sounds/SOURCES.md. */
+	sound OpRebirth_JetFlyby
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_JetFlyby.ogg,
+			distanceMax = 120,
+			reverbFactor = 0.3,
+			volume = 1.0,
+		}
+	}
+
+	sound OpRebirth_Siren
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_Siren.ogg,
+			distanceMax = 120,
+			reverbFactor = 0.4,
+			volume = 1.0,
+		}
+	}
+
+	/* CC0 1.0 (public domain, no attribution required) real recordings added in 0.12.0. See rebirth/sounds/SOURCES.md. */
+	sound OpRebirth_Minigun
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_Minigun.ogg,
+			distanceMax = 120,
+			reverbFactor = 0.35,
+			volume = 0.95,
+		}
+	}
+
+	sound OpRebirth_BRRRT
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_BRRRT.ogg,
+			distanceMax = 140,
+			reverbFactor = 0.4,
+			volume = 1.0,
+		}
+	}
+
+	sound OpRebirth_BombWhistle
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_BombWhistle.ogg,
+			distanceMax = 120,
+			reverbFactor = 0.25,
+			volume = 0.9,
+		}
+	}
+
+	sound OpRebirth_CrashBoom
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_CrashBoom.ogg,
+			distanceMax = 150,
+			reverbFactor = 0.45,
+			volume = 1.0,
+		}
+	}
+
+	sound OpRebirth_SonicBoom
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_SonicBoom.ogg,
+			distanceMax = 160,
+			reverbFactor = 0.45,
+			volume = 1.0,
+		}
+	}
+
+	sound OpRebirth_WaterDump
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_WaterDump.ogg,
+			distanceMax = 120,
+			reverbFactor = 0.3,
+			volume = 0.95,
+		}
+	}
+
+	sound OpRebirth_LureKlaxon
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_LureKlaxon.ogg,
+			distanceMax = 120,
+			reverbFactor = 0.35,
+			volume = 0.95,
+		}
+	}
+
+	sound OpRebirth_RadioSquelch
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_RadioSquelch.ogg,
+			distanceMax = 40,
+			reverbFactor = 0.05,
+			volume = 0.65,
+		}
+	}
+
+	sound OpRebirth_MaydayAlarm
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_MaydayAlarm.ogg,
+			distanceMax = 120,
+			reverbFactor = 0.3,
+			volume = 0.9,
+		}
+	}
+
+	sound OpRebirth_MetalHit
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_MetalHit.ogg,
+			distanceMax = 100,
+			reverbFactor = 0.2,
+			volume = 0.9,
+		}
+	}
+
+	sound OpRebirth_SprayHiss
+	{
+		category = World,
+		loop = false,
+		is3D = true,
+		clip
+		{
+			file = media/sound/OpRebirth_SprayHiss.ogg,
+			distanceMax = 100,
+			reverbFactor = 0.25,
+			volume = 0.85,
+		}
+	}
+}

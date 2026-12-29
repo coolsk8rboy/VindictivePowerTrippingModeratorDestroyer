@@ -1,0 +1,11 @@
+name=Plytz's Knox Airspace 3D
+id=OperationRebirth3D
+description=Optional 3D visuals for Knox Airspace (Single Player & Multiplayer): 3D Heli Pack helicopter models in standard isometric view using only Knox Airspace and ZombieBuddy (safe on dedicated & hosted servers; client-only renderer). If Viewpoint and Skyhammer Air Support are also installed, Viewpoint 3D view, 3D parachutes, and A-10 flyovers activate automatically.
+author=Plytz
+require=\OperationRebirth,\ZombieBuddy
+loadModAfter=\ZombieBuddy,\Viewpoint,\SkyhammerAirSupport,\OperationRebirth
+poster=poster.png
+versionMin=42.21
+modversion=0.13.3
+javaJarFile=media/java/client/OperationRebirth3D.jar
+javaPkgName=oprebirth

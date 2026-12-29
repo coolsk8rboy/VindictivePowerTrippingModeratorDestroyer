@@ -1,0 +1,8 @@
+name=Plytz's Knox Airspace
+id=OperationRebirth
+description=Scheduled helicopters and jet flyovers for Build 42. Flights change through three outbreak phases and bring supply, leaflet and heavy-lift drops, air ambulances that land, night searchlights, airstrikes on big hordes, mayday calls and rotor wash. Fire a signal flare to call an aircraft, search crash wrecks and supply crates, shoot down hostile helicopters, and take one rescue flight per world to your map marker. Requires Heli Pack. Enable the separate 3D add-on to see aircraft models.
+author=Plytz
+require=\UH60BlackHawk
+versionMin=42.12
+poster=poster.png
+modversion=0.13.3

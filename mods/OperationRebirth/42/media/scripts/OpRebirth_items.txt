@@ -1,0 +1,57 @@
+module OpRebirth
+{
+    imports
+    {
+        Base
+    }
+
+    item SignalFlare
+    {
+        DisplayName = Signal Flare,
+        DisplayCategory = Tool,
+        ItemType = base:normal,
+        Weight = 0.3,
+        Icon = OpRebirth_SignalFlare,
+        Tooltip = Tooltip_OpRebirth_SignalFlare,
+    }
+
+    item Leaflet
+    {
+        DisplayName = Leaflet,
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.01,
+        Icon = OpRebirth_Leaflet,
+        Tooltip = Tooltip_OpRebirth_Leaflet,
+    }
+
+    item StrikeBeacon
+    {
+        DisplayName = Strike Beacon,
+        DisplayCategory = Tool,
+        ItemType = base:normal,
+        Weight = 0.8,
+        Icon = OpRebirth_StrikeBeacon,
+        Tooltip = Tooltip_OpRebirth_StrikeBeacon,
+    }
+
+    item LurePod
+    {
+        DisplayName = Acoustic Lure Pod,
+        DisplayCategory = Tool,
+        ItemType = base:normal,
+        Weight = 2.0,
+        Icon = OpRebirth_LurePod,
+        Tooltip = Tooltip_OpRebirth_LurePod,
+    }
+
+    item BlackBox
+    {
+        DisplayName = Flight Recorder (Black Box),
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 2.5,
+        Icon = OpRebirth_BlackBox,
+        Tooltip = Tooltip_OpRebirth_BlackBox,
+    }
+}

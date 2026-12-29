@@ -1,0 +1,19 @@
+Plytz's Knox Airspace and Plytz's Knox Airspace 3D
+Copyright (c) 2026 Plytz. All rights reserved.
+
+If you obtain the mod through its official Steam Workshop listing, Plytz permits
+you to install and run that copy for ordinary, noncommercial Project Zomboid
+play. The Workshop listing is:
+https://steamcommunity.com/sharedfiles/filedetails/?id=3849406304
+
+All other rights in Plytz's original material are reserved. Except as permitted
+by applicable law or Steam's applicable terms, you need Plytz's prior written
+permission to copy the files beyond ordinary installation and play, modify or
+adapt them, extract or reuse any part, incorporate them into another mod or
+modpack, upload, mirror, or redistribute them, or sell or otherwise commercially
+exploit the mod or its original material. Giving credit does not grant permission.
+
+These terms apply to Plytz's original contributions in this release. Third-party
+materials remain subject to their own terms, as identified in the supplied
+credits and third-party notices. This notice does not change permissions
+previously granted for copies received under an earlier license.

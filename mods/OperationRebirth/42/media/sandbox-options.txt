@@ -1,0 +1,351 @@
+VERSION = 1,
+
+option OpRebirth.AirTraffic
+{
+	type = enum, numValues = 5, default = 3,
+	page = OpRebirth, translation = OpRebirth_AirTraffic,
+	valueTranslation = OpRebirth_AirTraffic,
+}
+
+option OpRebirth.EvacuationDays
+{
+	type = integer, min = 0, max = 60, default = 7,
+	page = OpRebirth, translation = OpRebirth_EvacuationDays,
+}
+
+option OpRebirth.ResponseDays
+{
+	type = integer, min = 0, max = 365, default = 30,
+	page = OpRebirth, translation = OpRebirth_ResponseDays,
+}
+
+option OpRebirth.AftermathDays
+{
+	type = integer, min = 0, max = 3650, default = 0,
+	page = OpRebirth, translation = OpRebirth_AftermathDays,
+}
+
+option OpRebirth.FirstFlightDay
+{
+	type = integer, min = 0, max = 60, default = 0,
+	page = OpRebirth, translation = OpRebirth_FirstFlightDay,
+}
+
+option OpRebirth.MixCivilian
+{
+	type = integer, min = 0, max = 10, default = 5,
+	page = OpRebirth, translation = OpRebirth_MixCivilian,
+}
+
+option OpRebirth.MixPatrol
+{
+	type = integer, min = 0, max = 10, default = 6,
+	page = OpRebirth, translation = OpRebirth_MixPatrol,
+}
+
+option OpRebirth.MixAid
+{
+	type = integer, min = 0, max = 10, default = 4,
+	page = OpRebirth, translation = OpRebirth_MixAid,
+}
+
+option OpRebirth.MixGunship
+{
+	type = integer, min = 0, max = 10, default = 3,
+	page = OpRebirth, translation = OpRebirth_MixGunship,
+}
+
+option OpRebirth.MixHostile
+{
+	type = integer, min = 0, max = 10, default = 2,
+	page = OpRebirth, translation = OpRebirth_MixHostile,
+}
+
+option OpRebirth.MixJet
+{
+	type = integer, min = 0, max = 10, default = 0,
+	page = OpRebirth, translation = OpRebirth_MixJet,
+}
+
+option OpRebirth.FlyingWeather
+{
+	type = enum, numValues = 3, default = 2,
+	page = OpRebirth, translation = OpRebirth_FlyingWeather,
+	valueTranslation = OpRebirth_FlyingWeather,
+}
+
+option OpRebirth.AirframeCondition
+{
+	type = enum, numValues = 4, default = 2,
+	page = OpRebirth, translation = OpRebirth_AirframeCondition,
+	valueTranslation = OpRebirth_AirframeCondition,
+}
+
+option OpRebirth.RotorNoise
+{
+	type = enum, numValues = 4, default = 3,
+	page = OpRebirth, translation = OpRebirth_RotorNoise,
+	valueTranslation = OpRebirth_RotorNoise,
+}
+
+option OpRebirth.AirspaceLimit
+{
+	type = integer, min = 1, max = 6, default = 2,
+	page = OpRebirth, translation = OpRebirth_AirspaceLimit,
+}
+
+option OpRebirth.InboundTiles
+{
+	type = integer, min = 150, max = 3000, default = 1200,
+	page = OpRebirth, translation = OpRebirth_InboundTiles,
+}
+
+option OpRebirth.FlightPlanSeed
+{
+	type = integer, min = 0, max = 999999, default = 0,
+	page = OpRebirth, translation = OpRebirth_FlightPlanSeed,
+}
+
+option OpRebirth.QuietVanillaHelicopter
+{
+	type = boolean, default = false,
+	page = OpRebirth, translation = OpRebirth_QuietVanillaHelicopter,
+}
+
+option OpRebirth.AirRaidSiren
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_AirRaidSiren,
+}
+
+option OpRebirth.SkyFadeDays
+{
+	type = integer, min = 0, max = 3650, default = 120,
+	page = OpRebirth, translation = OpRebirth_SkyFadeDays,
+}
+
+option OpRebirth.BackgroundTraffic
+{
+	type = enum, numValues = 4, default = 3,
+	page = OpRebirth, translation = OpRebirth_BackgroundTraffic,
+	valueTranslation = OpRebirth_BackgroundTraffic,
+}
+
+option OpRebirth.FakeoutChance
+{
+	type = integer, min = 0, max = 90, default = 20,
+	page = OpRebirth, translation = OpRebirth_FakeoutChance,
+}
+
+option OpRebirth.ZoneAware
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_ZoneAware,
+}
+
+option OpRebirth.FlareAnswerChance
+{
+	type = integer, min = 0, max = 100, default = 60,
+	page = OpRebirth, translation = OpRebirth_FlareAnswerChance,
+}
+
+option OpRebirth.LeafletChance
+{
+	type = integer, min = 0, max = 100, default = 35,
+	page = OpRebirth, translation = OpRebirth_LeafletChance,
+}
+
+option OpRebirth.CrashSalvage
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_CrashSalvage,
+}
+
+option OpRebirth.CrashWrecks
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_CrashWrecks,
+}
+
+option OpRebirth.DropCrates
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_DropCrates,
+}
+
+option OpRebirth.RescueFlight
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_RescueFlight,
+}
+
+option OpRebirth.ShootDown
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_ShootDown,
+}
+
+option OpRebirth.RotorWash
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_RotorWash,
+}
+
+option OpRebirth.StrikeBeacons
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_StrikeBeacons,
+}
+
+option OpRebirth.IllumFlares
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_IllumFlares,
+}
+
+option OpRebirth.FinalEvacuation
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_FinalEvacuation,
+}
+
+option OpRebirth.Firebreak
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_Firebreak,
+}
+
+option OpRebirth.VehicleDrops
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_VehicleDrops,
+}
+
+option OpRebirth.Consequences
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_Consequences,
+}
+
+option OpRebirth.BaseNotice
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_BaseNotice,
+}
+
+option OpRebirth.BaseVisibility
+{
+	type = enum, numValues = 5, default = 3,
+	page = OpRebirth, translation = OpRebirth_BaseVisibility,
+	valueTranslation = OpRebirth_BaseVisibility,
+}
+
+option OpRebirth.BaseRaids
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_BaseRaids,
+}
+
+option OpRebirth.Extortion
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_Extortion,
+}
+
+option OpRebirth.HordeDrags
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_HordeDrags,
+}
+
+option OpRebirth.RaidGapDays
+{
+	type = integer, min = 1, max = 14, default = 3,
+	page = OpRebirth, translation = OpRebirth_RaidGapDays,
+}
+
+option OpRebirth.ALifeSquads
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_ALifeSquads,
+}
+
+option OpRebirth.ALifeHelicopters
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_ALifeHelicopters,
+}
+
+option OpRebirth.Territory
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_Territory,
+}
+
+option OpRebirth.LastStands
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_LastStands,
+}
+
+option OpRebirth.AirBattles
+{
+	type = enum, numValues = 4, default = 3,
+	page = OpRebirth, translation = OpRebirth_AirBattles,
+	valueTranslation = OpRebirth_AirBattles,
+}
+
+option OpRebirth.ExtendedEvents
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_ExtendedEvents,
+}
+
+option OpRebirth.SearchlightLock
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_SearchlightLock,
+}
+
+option OpRebirth.SonicBoomAlarms
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_SonicBoomAlarms,
+}
+
+option OpRebirth.SprayerMist
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_SprayerMist,
+}
+
+option OpRebirth.CrashBlackBoxes
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_CrashBlackBoxes,
+}
+
+option OpRebirth.SkyMarket
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_SkyMarket,
+}
+
+option OpRebirth.FuelEconomy
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_FuelEconomy,
+}
+
+option OpRebirth.PlayerLZ
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_PlayerLZ,
+}
+
+option OpRebirth.AirWars
+{
+	type = enum, numValues = 4, default = 3,
+	page = OpRebirth, translation = OpRebirth_AirWars,
+	valueTranslation = OpRebirth_AirWars,
+}

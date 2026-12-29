@@ -1,0 +1,15 @@
+{
+    "name":  "Plytz\u0027s Knox Airspace",
+    "version":  "0.13.3",
+    "tag":  "v0.13.3",
+    "updated_utc":  "2026-12-29T05:20:12Z",
+    "notes":  "Automated update.",
+    "mods":  [
+                 "OperationRebirth",
+                 "OperationRebirth3D"
+             ],
+    "jar_sha256":  "112a796ef426a108374c5207065dfc80a1db14eaded4c19222793dc33e1cc521",
+    "zip_sha256":  "69d4a36e3a16101dbdf1fdffcb7b7db84b59ee64f574a97fa53c31c47070257f",
+    "download_url":  "https://github.com/coolsk8rboy/VindictivePowerTrippingModeratorDestroyer/raw/v0.13.3/dist/PlytzsKnoxAirspace.zip",
+    "latest_url":  "https://github.com/coolsk8rboy/VindictivePowerTrippingModeratorDestroyer/raw/main/dist/PlytzsKnoxAirspace.zip"
+}
