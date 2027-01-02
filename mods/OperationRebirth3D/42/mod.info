@@ -6,6 +6,6 @@ require=\OperationRebirth,\ZombieBuddy
 loadModAfter=\ZombieBuddy,\Viewpoint,\SkyhammerAirSupport,\OperationRebirth
 poster=poster.png
 versionMin=42.21
-modversion=0.14.0
+modversion=0.14.1
 javaJarFile=media/java/client/OperationRebirth3D.jar
 javaPkgName=oprebirth

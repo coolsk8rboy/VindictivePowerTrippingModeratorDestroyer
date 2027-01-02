@@ -287,13 +287,16 @@ function Actions.vehicleById(id)
         local ok, vehicle = pcall(getVehicleById, id)
         if ok and vehicle then return vehicle end
     end
-    local ok, list = pcall(function() return getCell():getVehicles() end)
-    if not ok or not list then return nil end
-    for i = 0, list:size() - 1 do
-        local vehicle = list:get(i)
-        if vehicle and vehicle:getId() == id then return vehicle end
-    end
-    return nil
+    local found = nil
+    pcall(function()
+        OpRebirth.eachVehicle(function(vehicle)
+            if vehicle:getId() == id then
+                found = vehicle
+                return true
+            end
+        end)
+    end)
+    return found
 end
 
 --- A player breaks an empty supply crate down: the crate goes and its planks and nails stay. Returns a
@@ -609,21 +612,18 @@ function Actions.sonicBoom(flight, event)
     if type(addSound) == "function" then addSound(nil, math.floor(tx), math.floor(ty), 0, 180, 100) end
     local alarms = 0
     if OpRebirth.setting("SonicBoomAlarms") ~= false then
-        local ok, list = pcall(function() return getCell():getVehicles() end)
-        if ok and list then
-            for i = 0, list:size() - 1 do
-                if alarms >= 3 then break end
-                local v = list:get(i)
-                if v then
-                    local okDist, near = pcall(function()
-                        return OpRebirth.distance(v:getX(), v:getY(), tx, ty) <= 90 and v:isAlarmed() == true
-                    end)
-                    if okDist and near then
-                        if pcall(function() v:triggerAlarm() end) then alarms = alarms + 1 end
-                    end
+        pcall(function()
+            OpRebirth.eachVehicle(function(v)
+                if alarms >= 3 then return true end
+                local okDist, near = pcall(function()
+                    return OpRebirth.distance(v:getX(), v:getY(), tx, ty) <= 90 and v:isAlarmed() == true
+                end)
+                if okDist and near then
+                    if pcall(function() v:triggerAlarm() end) then alarms = alarms + 1 end
                 end
-            end
-        end
+                if alarms >= 3 then return true end
+            end)
+        end)
     end
     OpRebirth.log("sonic boom over " .. math.floor(tx) .. "," .. math.floor(ty) .. " (alarms tripped: " .. alarms .. ")")
     return alarms

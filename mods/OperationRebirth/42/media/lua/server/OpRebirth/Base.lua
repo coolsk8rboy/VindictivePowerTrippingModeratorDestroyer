@@ -244,13 +244,12 @@ function Base.measure(base, hour)
     if found.fire > 0 then found.fire = night and s.fireNight or s.fireDay end
     found.shots = math.min(s.shotsMax, math.floor((base.shots or 0) / s.shotsPerPoint))
     pcall(function()
-        local vehicles = getCell():getVehicles()
-        for i = 0, vehicles:size() - 1 do
-            local v = vehicles:get(i)
+        OpRebirth.eachVehicle(function(v)
             if v:isEngineRunning() and OpRebirth.distance(v:getX(), v:getY(), base.x, base.y) <= b.sources then
                 found.engine = s.engine
+                return true
             end
-        end
+        end)
     end)
     if OpRebirth.LZ and OpRebirth.LZ.signatureNear then
         found.lz = OpRebirth.LZ.signatureNear(base.x, base.y, night)

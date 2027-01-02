@@ -7,7 +7,7 @@
 local OpRebirth = _G.OpRebirth or {}
 _G.OpRebirth = OpRebirth
 
-OpRebirth.VERSION = "0.14.0"
+OpRebirth.VERSION = "0.14.1"
 OpRebirth.MOD_ID = "OperationRebirth"
 OpRebirth.CHANNEL = "OpRebirth"
 
@@ -204,6 +204,39 @@ end
 function OpRebirth.isEmpty(t)
     for _ in pairs(t) do return false end
     return true
+end
+
+--- Walk every loaded vehicle in the current cell. Build 42.23 changed IsoCell:getVehicles() from an
+-- ArrayList to a java.util.Set (which has iterator()/size(), not get(i)). Handles both Set and
+-- indexed List/mock collections. Callback fn(vehicle) may return true to stop early.
+function OpRebirth.eachVehicle(fn)
+    if type(fn) ~= "function" then return end
+    local cell = type(getCell) == "function" and getCell() or nil
+    if not cell then return end
+    local vehicles = cell.getVehicles and cell:getVehicles() or nil
+    if not vehicles then return end
+    if vehicles.get ~= nil and vehicles.size ~= nil then
+        for i = 0, vehicles:size() - 1 do
+            local v = vehicles:get(i)
+            if v and fn(v) == true then return end
+        end
+        return
+    end
+    if vehicles.iterator ~= nil then
+        local it = vehicles:iterator()
+        while it and it:hasNext() do
+            local v = it:next()
+            if v and fn(v) == true then return end
+        end
+        return
+    end
+    if ArrayList and ArrayList.new then
+        local copy = ArrayList.new(vehicles)
+        for i = 0, copy:size() - 1 do
+            local v = copy:get(i)
+            if v and fn(v) == true then return end
+        end
+    end
 end
 
 --- True for a "zombie" that is really a person. Project A-Life plays its NPCs with zombie bodies, marks

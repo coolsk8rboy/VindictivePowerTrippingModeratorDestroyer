@@ -30,7 +30,15 @@ Radio.lines = {}         -- report lines still to be shown: {i = player index, t
 Radio.lineTimer = 0
 
 function Radio.isRadio(item)
-    if type(instanceof) == "function" and instanceof(item, "Radio") then return true end
+    if not item then return false end
+    if type(instanceof) == "function" then
+        if instanceof(item, "Radio") then return true end
+        -- In-game Java items are userdata: every real radio/walkie-talkie is a Radio instance.
+        -- Reject InventoryItem / Literature items like Base.RadioReceiver, Base.RadioTransmitter,
+        -- or RadioMag1..3 whose type name contains "Radio" but have no DeviceData.
+        if type(item) ~= "table" then return false end
+    end
+    if item.getDeviceData == nil then return false end
     local ok, fullType = pcall(function() return item:getType() end)
     return ok and type(fullType) == "string"
         and (fullType:find("Radio", 1, true) or fullType:find("WalkieTalkie", 1, true)) ~= nil
@@ -38,7 +46,10 @@ end
 
 local function switchedOn(item)
     if not item or not Radio.isRadio(item) then return false end
-    local ok, on = pcall(function() return item:getDeviceData():getIsTurnedOn() end)
+    local ok, on = pcall(function()
+        local dd = item.getDeviceData and item:getDeviceData()
+        return dd ~= nil and dd.getIsTurnedOn ~= nil and dd:getIsTurnedOn() == true
+    end)
     return ok and on == true
 end
 

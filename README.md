@@ -1,6 +1,6 @@
 # Plytz's Knox Airspace — Official GitHub Mirror (Build 42)
 
-**Current version:** `0.14.0` (`v0.14.0`)
+**Current version:** `0.14.1` (`v0.14.1`)
 **Author:** Plytz
 **License:** All rights reserved (see [LICENSE.txt](LICENSE.txt) and [CREDITS.md](CREDITS.md))
 
