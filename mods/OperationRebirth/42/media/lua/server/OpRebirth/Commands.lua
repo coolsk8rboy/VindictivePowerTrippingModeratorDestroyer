@@ -175,9 +175,29 @@ if not Commands.registered and Events then
             if key then sendServerCommand(player, OpRebirth.CHANNEL, "message", {text = getText(key)}) end
             return
         end
+        if command == "lz_aid" and OpRebirth.LZ then
+            local key = OpRebirth.LZ.aid(player, args and args.side, args and args.kind)
+            if key then sendServerCommand(player, OpRebirth.CHANNEL, "message", {text = getText(key)}) end
+            return
+        end
+        if command == "nfz_add" and OpRebirth.NoFly then
+            local key = OpRebirth.NoFly.add(player, args and args.x, args and args.y, args and args.r)
+            if key then sendServerCommand(player, OpRebirth.CHANNEL, "message", {text = getText(key)}) end
+            return
+        end
+        if command == "nfz_remove" and OpRebirth.NoFly then
+            local key = OpRebirth.NoFly.removeNear(player, args and args.x, args and args.y)
+            if key then sendServerCommand(player, OpRebirth.CHANNEL, "message", {text = getText(key)}) end
+            return
+        end
+        if command == "nfz_sync" and OpRebirth.NoFly then
+            OpRebirth.NoFly.syncMapZones(player, args and args.list)
+            return
+        end
         if command == "market_sync" then
             if OpRebirth.LZ then OpRebirth.LZ.publish(player) end
             if OpRebirth.Market then OpRebirth.Market.publish(player) end
+            if OpRebirth.NoFly then OpRebirth.NoFly.publish(player) end
             return
         end
         if command == "hit" then

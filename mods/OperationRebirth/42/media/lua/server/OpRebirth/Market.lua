@@ -503,6 +503,60 @@ function Market.onTrade(side, good, fuelPaid)
     Market.publish()
 end
 
+--- Record player fuel or supply aid delivered to a faction on a Landing Zone.
+-- Restores fuel reserves (bringing grounded factions back into the sky!), eases saturation,
+-- repairs a downed airframe on generous donations, and boosts standing + sector hold.
+function Market.onAid(side, kind, amount, playerName, x, y)
+    local st = Market.state()
+    local f = st.factions[side]
+    if not f then return 0, false end
+    amount = math.max(1, math.floor(tonumber(amount) or 1))
+    local phase = OpRebirth.Scheduler and OpRebirth.Scheduler.phaseOn(OpRebirth.day())
+    local startFleet = M.startFleet[side] or 4
+    local fuelAdded = 0
+    local repaired = false
+
+    if kind == "fuel" then
+        fuelAdded = amount * 15
+        f.fuel = OpRebirth.clamp((f.fuel or 0) + fuelAdded, 0, 100)
+        -- Generous fuel donation (>= 3 cans) helps a battered side get a downed hull back in the air
+        -- (Rule 11: army never recovers strength in the aftermath)
+        if amount >= 3 and (f.fleet or 0) < startFleet and (side ~= "military" or phase ~= "aftermath") then
+            f.fleet = (f.fleet or 0) + 1
+            repaired = true
+        end
+    else
+        fuelAdded = 8
+        f.fuel = OpRebirth.clamp((f.fuel or 0) + fuelAdded, 0, 100)
+        for good, val in pairs(f.saturation or {}) do
+            f.saturation[good] = val * 0.5
+        end
+        if amount >= 4 and (f.fleet or 0) < startFleet and (side ~= "military" or phase ~= "aftermath")
+           and ZombRand(100) < 40 then
+            f.fleet = (f.fleet or 0) + 1
+            repaired = true
+        end
+    end
+
+    if (f.playerBetrayed or 0) > 0 and amount >= 2 then
+        f.playerBetrayed = math.max(0, f.playerBetrayed - 1)
+    end
+    if playerName and OpRebirth.Sides then
+        local gain = (kind == "fuel") and math.min(40, amount * 12) or math.min(28, 10 + amount * 2)
+        OpRebirth.Sides.shift(playerName, side, gain)
+    end
+    if x and y and OpRebirth.Territory and OpRebirth.Territory.on() then
+        OpRebirth.Territory.push(x, y, side, 2)
+    end
+    if OpRebirth.Story then
+        OpRebirth.Story.log("aid", {c = side, x = x, y = y, w = kind})
+    end
+    OpRebirth.log("player aid to " .. tostring(side) .. " (" .. tostring(kind) .. " x" .. amount
+                  .. "): +" .. fuelAdded .. " fuel (now " .. math.floor(f.fuel) .. "), fleet=" .. tostring(f.fleet))
+    Market.publish()
+    return fuelAdded, repaired
+end
+
 --- Record player defection (ambushing a carrier on their own LZ).
 function Market.onPlayerBetray(side)
     local f = Market.state().factions[side]
@@ -682,7 +736,8 @@ function Market.stepGameTheory()
     return events
 end
 
---- Daily bookkeeping: decay trade saturation, slow civilian/raider salvage recovery (army never recovers past response).
+--- Daily bookkeeping: decay trade saturation, prevent permanent Day-25 fuel deadlock via off-screen
+-- scavenging, and slow civilian/raider salvage recovery (army never wins back strength in aftermath).
 function Market.daily(days)
     local st = Market.state()
     local phase = OpRebirth.Scheduler.phaseOn(OpRebirth.day())
@@ -691,9 +746,20 @@ function Market.daily(days)
             local nv = val * (M.saturationDecay or 0.82)
             f.saturation[good] = nv >= 0.2 and nv or nil
         end
-        -- Slight passive fuel trickle from outlying depots during early phases only
+        -- Early depot trickle during evacuation, plus modest low-fuel scavenging later so factions
+        -- stay pressured by fuel scarcity without locking permanently grounded around day 25.
         if phase == "evacuation" and (f.fuel or 0) < 90 then
             f.fuel = math.min(95, (f.fuel or 0) + 3 * days)
+        elseif side == "military" then
+            if phase == "response" and (f.fuel or 0) < 34 then
+                f.fuel = math.min(40, (f.fuel or 0) + 3 * days)
+            elseif phase == "aftermath" and (f.fleet or 0) > 0 and (f.fuel or 0) < 20 then
+                f.fuel = math.min(22, (f.fuel or 0) + 1 * days)
+            end
+        else
+            if (f.fuel or 0) < 34 then
+                f.fuel = math.min(42, (f.fuel or 0) + 4 * days)
+            end
         end
         -- Survivors & raiders can slowly repair a downed hull if they have fuel; army NEVER wins back strength
         if side ~= "military" and (f.fuel or 0) >= 35 and (f.fleet or 0) < (M.startFleet[side] or 4) then
@@ -772,6 +838,19 @@ function Market.tick()
         st.lastDay = today
     end
     local now = OpRebirth.worldHours()
+    -- Proactively dispatch a real gas-station refuel chopper when any active carrier runs low on fuel
+    if Market.fuelOn() and now - (st.lastRefuelHour or -999) >= 12 then
+        local needy = nil
+        for _, side in ipairs(Catalog.SIDES) do
+            local f = st.factions[side]
+            if f and (f.fleet or 0) > 0 and (f.fuel or 0) < 26 then needy = side break end
+        end
+        if needy then
+            local players = OpRebirth.NoFly and OpRebirth.NoFly.validPlayers() or OpRebirth.players()
+            local p = #players > 0 and players[ZombRand(#players) + 1] or nil
+            if p then Market.refuelRaid(needy, p) end
+        end
+    end
     if now - (st.lastStepHour or -999) >= M.stepHours then
         return Market.stepGameTheory()
     end

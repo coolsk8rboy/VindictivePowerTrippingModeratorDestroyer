@@ -349,3 +349,27 @@ option OpRebirth.AirWars
 	page = OpRebirth, translation = OpRebirth_AirWars,
 	valueTranslation = OpRebirth_AirWars,
 }
+
+option OpRebirth.ProtectVehicleInteriors
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_ProtectVehicleInteriors,
+}
+
+option OpRebirth.NoFlyZones
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_NoFlyZones,
+}
+
+option OpRebirth.NoFlyRadius
+{
+	type = integer, min = 50, max = 600, default = 180,
+	page = OpRebirth, translation = OpRebirth_NoFlyRadius,
+}
+
+option OpRebirth.LZRefuelAid
+{
+	type = boolean, default = true,
+	page = OpRebirth, translation = OpRebirth_LZRefuelAid,
+}

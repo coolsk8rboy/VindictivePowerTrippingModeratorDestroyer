@@ -334,7 +334,7 @@ function LZ.order(player, serviceId, side, opts)
     local pool = Catalog.TERRITORY.pools[side] or "civil"
     local flight = OpRebirth.Flights.launch("lz_trade", {
         player = player, fixed = {x = lz.x, y = lz.y}, aircraft = srv.aircraft,
-        pool = pool, distance = 420, noFakeout = true,
+        pool = pool, distance = 420, noFakeout = true, allowNoFly = true,
     })
     if not flight then return "UI_OpRebirth_TestFailed", nil end
     flight.lzOrder = {
@@ -351,6 +351,121 @@ function LZ.order(player, serviceId, side, opts)
     return "UI_OpRebirth_LZ_Ordered", flight
 end
 
+--- True when an item counts as useful food/medical supplies for a faction aid donation.
+function LZ.isSupplyItem(item)
+    if not item then return false end
+    if OpRebirth.Raids and OpRebirth.Raids.isCan and OpRebirth.Raids.isCan(item) then return true end
+    local ft = ""
+    pcall(function() ft = tostring(item:getFullType() or "") end)
+    if ft == "" then return false end
+    if ft:find("Open", 1, true) or ft:find("Empty", 1, true) or ft:find("Dirty", 1, true) then return false end
+    return ft == "Base.Bandage" or ft == "Base.AlcoholBandage" or ft == "Base.FirstAidKit"
+        or ft == "Base.Antibiotics" or ft == "Base.Disinfectant" or ft == "Base.Pills"
+        or ft == "Base.PillsBeta" or ft == "Base.SutureNeedle" or ft == "Base.AlcoholWipes"
+        or ft == "Base.WaterBottleFull" or ft == "Base.MRE"
+end
+
+--- Count (or remove up to `take`) supply items sitting on the ground around (x, y).
+function LZ.suppliesAt(x, y, r, take)
+    local count = 0
+    local cx, cy = math.floor(x), math.floor(y)
+    for gx = cx - r, cx + r do
+        for gy = cy - r, cy + r do
+            local sq = OpRebirth.Actions and OpRebirth.Actions.square(gx, gy) or (type(getSquare) == "function" and getSquare(gx, gy, 0))
+            if sq then
+                pcall(function()
+                    local objects = sq:getWorldObjects()
+                    for i = objects:size() - 1, 0, -1 do
+                        if take and count >= take then return end
+                        local obj = objects:get(i)
+                        local item = obj and obj:getItem()
+                        if item and LZ.isSupplyItem(item) then
+                            if take then
+                                local ok = pcall(function() sq:transmitRemoveItemFromSquare(obj) end)
+                                if not ok then pcall(function() obj:removeFromWorld(); obj:removeFromSquare() end) end
+                            end
+                            count = count + 1
+                        end
+                    end
+                end)
+            end
+            if take and count >= take then return count end
+        end
+    end
+    return count
+end
+
+--- Donate fuel cans or food/medical supplies on your LZ to help a faction (Military or Survivors).
+-- Works at any LZ Class and even when that faction is grounded on fuel! Restores faction fuel
+-- reserves, boosts standing + sector hold, and can repair downed hulls on generous donations.
+function LZ.aid(player, side, kind, opts)
+    opts = opts or {}
+    if not LZ.on() or OpRebirth.setting("LZRefuelAid") == false then return "UI_OpRebirth_LZ_Disabled", nil end
+    if not (player and OpRebirth.Market and OpRebirth.Flights) then return "UI_OpRebirth_TestFailed", nil end
+    local name = player:getUsername()
+    local lz = LZ.of(name)
+    if not lz then return "UI_OpRebirth_LZ_None", nil end
+    if side ~= "military" and side ~= "survivors" then side = "survivors" end
+    kind = (kind == "supplies") and "supplies" or "fuel"
+
+    local now = OpRebirth.worldHours()
+    if not opts.ignoreCooldown and now - (lz.lastAidAt or -999) < 3 then
+        return "UI_OpRebirth_LZ_Cooldown", nil
+    end
+
+    if kind == "fuel" then
+        local onPad = OpRebirth.Market.fuelAt(lz.x, lz.y, L.nearReach)
+        local carried = findCarried(player, function(it) return OpRebirth.Market.isFuelCan(it) end)
+        if onPad + #carried < 1 then return "UI_OpRebirth_LZ_AidNeedFuel", nil end
+    else
+        local onPad = LZ.suppliesAt(lz.x, lz.y, L.nearReach)
+        local carried = findCarried(player, LZ.isSupplyItem)
+        if onPad + #carried < 3 then return "UI_OpRebirth_LZ_AidNeedSupplies", nil end
+    end
+
+    local pool = Catalog.TERRITORY.pools[side] or "civil"
+    local craft = (side == "military") and "utility" or "light"
+    local flight = OpRebirth.Flights.launch("lz_trade", {
+        player = player, fixed = {x = lz.x, y = lz.y}, aircraft = craft,
+        pool = pool, distance = 400, noFakeout = true, allowNoFly = true,
+    })
+    if not flight then return "UI_OpRebirth_TestFailed", nil end
+    flight.lzAid = {lzId = lz.id, owner = name, side = side, kind = kind, done = false}
+    flight.lzX, flight.lzY = lz.x, lz.y
+    lz.lastAidAt = now
+    OpRebirth.log("Faction aid pickup (" .. side .. ", " .. kind .. ") inbound to LZ #" .. lz.id)
+    return "UI_OpRebirth_LZ_AidInbound", flight
+end
+
+--- Low-fuel `lost` or `stragglers` choppers spot fuel cans sitting on a nearby player LZ and divert
+-- to land and refuel there instead of running dry and crashing!
+LZ.DIVERT_RANGE = 220
+function LZ.tryEmergencyDivert(flight, event)
+    if not (LZ.on() and OpRebirth.setting("LZRefuelAid") ~= false and flight and event) then return false end
+    if event.id ~= "lost" and event.id ~= "stragglers" then return false end
+    if not OpRebirth.Market then return false end
+    local night = OpRebirth.Flights and OpRebirth.Flights.night()
+    for _, lz in ipairs(LZ.state().lzs) do
+        if OpRebirth.distance(flight.x, flight.y, lz.x, lz.y) <= LZ.DIVERT_RANGE
+           and (not night or lz.lights)
+           and OpRebirth.Market.fuelAt(lz.x, lz.y, L.nearReach) >= 1 then
+            local side = (OpRebirth.Sides and OpRebirth.Sides.side(flight)) or "survivors"
+            flight.lzDiverted = {lzId = lz.id, owner = lz.owner, side = side, done = false}
+            flight.saved = true
+            flight.crashAfter = nil
+            flight.pattern = "land"
+            flight.fixedX, flight.fixedY, flight.tx, flight.ty = lz.x, lz.y, lz.x, lz.y
+            flight.lzX, flight.lzY = lz.x, lz.y
+            flight.workLeft = 32
+            flight.allowNoFly = true
+            OpRebirth.broadcast("call", {id = flight.id, e = "lz_divert", n = 1, x = flight.x, y = flight.y, c = flight.crew})
+            OpRebirth.log("low-fuel flight " .. flight.id .. " (" .. event.id .. ") diverted to refuel at LZ #" .. lz.id)
+            return true
+        end
+    end
+    return false
+end
+
 --- Drop ordered loot bag(s) on the LZ pad.
 local function deliverLoot(x, y, lootName, crates)
     local Actions = OpRebirth.Actions
@@ -360,9 +475,72 @@ local function deliverLoot(x, y, lootName, crates)
     end
 end
 
---- Called when an `lzOrder` or `refuel` flight touches down on the ground.
+--- Called when an `lzOrder`, `lzAid`, `lzDiverted` or `refuel` flight touches down on the ground.
 function LZ.touchdown(flight)
     if not flight then return nil end
+    -- Emergency low-fuel divert landing: top off from 1-2 fuel cans on the pad and leave thanks!
+    if flight.lzDiverted and not flight.lzDiverted.done then
+        local d = flight.lzDiverted
+        d.done = true
+        local lz = LZ.byId(d.lzId)
+        local tx, ty = lz and lz.x or flight.x, lz and lz.y or flight.y
+        local taken = OpRebirth.Market and OpRebirth.Market.fuelAt(tx, ty, L.nearReach, 2) or 0
+        if taken > 0 then
+            if OpRebirth.Market then OpRebirth.Market.onAid(d.side, "fuel", taken, d.owner, tx, ty) end
+            if OpRebirth.Sides then OpRebirth.Sides.shift(d.owner, d.side, 6) end
+            deliverLoot(tx, ty, "lostThanks", 1)
+            OpRebirth.broadcast("call", {id = flight.id, e = "lz_divert_thanks", n = 1, x = tx, y = ty, c = flight.crew})
+            return "divert_refueled"
+        end
+        OpRebirth.broadcast("call", {id = flight.id, e = "lz_nofuel", n = 1, x = tx, y = ty, c = flight.crew})
+        flight.workLeft = 0
+        return "unpaid"
+    end
+
+    -- Player-called faction fuel / supply aid pickup!
+    if flight.lzAid and not flight.lzAid.done then
+        local aid = flight.lzAid
+        aid.done = true
+        local lz = LZ.byId(aid.lzId)
+        local tx, ty = lz and lz.x or flight.x, lz and lz.y or flight.y
+        local player = OpRebirth.findPlayer(aid.owner)
+        local taken = 0
+        if aid.kind == "fuel" then
+            if OpRebirth.Market then
+                taken = OpRebirth.Market.fuelAt(tx, ty, L.nearReach, 4)
+                if taken < 4 and player and OpRebirth.distance(player:getX(), player:getY(), tx, ty) <= L.nearReach then
+                    local carried = findCarried(player, function(it) return OpRebirth.Market.isFuelCan(it) end)
+                    for _, entry in ipairs(carried) do
+                        if taken >= 4 then break end
+                        if OpRebirth.Market.drainFuelCan(entry.item) then taken = taken + 1 end
+                    end
+                end
+            end
+        else
+            taken = LZ.suppliesAt(tx, ty, L.nearReach, 6)
+            if taken < 6 and player and OpRebirth.distance(player:getX(), player:getY(), tx, ty) <= L.nearReach then
+                local carried = findCarried(player, LZ.isSupplyItem)
+                for _, entry in ipairs(carried) do
+                    if taken >= 6 then break end
+                    pcall(function() entry.container:Remove(entry.item) end)
+                    taken = taken + 1
+                end
+            end
+        end
+        if taken <= 0 then
+            OpRebirth.broadcast("call", {id = flight.id, e = "lz_nofuel", n = 1, x = tx, y = ty, c = flight.crew})
+            flight.workLeft = 0
+            return "unpaid"
+        end
+        local _, repaired = OpRebirth.Market.onAid(aid.side, aid.kind, taken, aid.owner, tx, ty)
+        if (aid.kind == "fuel" and taken >= 3) or (aid.kind == "supplies" and taken >= 5) then
+            deliverLoot(tx, ty, "lostThanks", 1)
+        end
+        local callKey = repaired and "lz_aid_repair" or ("lz_aid_" .. aid.kind)
+        OpRebirth.broadcast("call", {id = flight.id, e = callKey, n = 1, x = tx, y = ty, c = flight.crew})
+        return "aided"
+    end
+
     -- Gas-station refuel raid touchdown
     if flight.refuelSide and not flight.refuelDone then
         flight.refuelDone = true

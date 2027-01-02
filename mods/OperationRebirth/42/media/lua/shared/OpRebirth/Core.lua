@@ -7,7 +7,7 @@
 local OpRebirth = _G.OpRebirth or {}
 _G.OpRebirth = OpRebirth
 
-OpRebirth.VERSION = "0.13.3"
+OpRebirth.VERSION = "0.14.0"
 OpRebirth.MOD_ID = "OperationRebirth"
 OpRebirth.CHANNEL = "OpRebirth"
 
@@ -117,6 +117,7 @@ OpRebirth.DEFAULTS = {
     ExtendedEvents = true, SearchlightLock = true, SonicBoomAlarms = true, SprayerMist = true,
     CrashBlackBoxes = true,
     SkyMarket = true, FuelEconomy = true, PlayerLZ = true, AirWars = 3,
+    ProtectVehicleInteriors = true, NoFlyZones = true, NoFlyRadius = 180, LZRefuelAid = true,
 }
 
 function OpRebirth.setting(name)

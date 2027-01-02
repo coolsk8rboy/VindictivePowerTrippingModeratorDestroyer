@@ -287,7 +287,7 @@ function Scheduler.tick()
                     remaining[#remaining + 1] = entry
                 end
             else
-                local players = OpRebirth.players()
+                local players = OpRebirth.NoFly and OpRebirth.NoFly.validPlayers() or OpRebirth.players()
                 local player = #players > 0 and players[ZombRand(#players) + 1] or nil
                 local chosen = Scheduler.localize(event, player)
                 if player and OpRebirth.Flights.launch(chosen.id, {player = player}) then
@@ -343,7 +343,7 @@ function Scheduler.tickRescue()
     if rescue.next and now < rescue.next then return false end
     local event = Catalog.event("rescue")
     if not (event and Scheduler.inHours(event) and Scheduler.weatherAllows(event)) or airspaceFull() then return false end
-    local players = OpRebirth.players()
+    local players = OpRebirth.NoFly and OpRebirth.NoFly.validPlayers() or OpRebirth.players()
     local player = #players > 0 and players[ZombRand(#players) + 1] or nil
     if not player then return false end
     rescue.next = now + Scheduler.RESCUE_RETRY_HOURS

@@ -713,7 +713,7 @@ function Territory.tick()
     end
     -- keep the sectors players are in, and their bases'
     local here = {}
-    local players = OpRebirth.players()
+    local players = OpRebirth.NoFly and OpRebirth.NoFly.validPlayers() or OpRebirth.players()
     for _, player in ipairs(players) do
         local gx, gy = Territory.cellOf(player:getX(), player:getY())
         local _, key = Territory.sector(gx, gy, true)

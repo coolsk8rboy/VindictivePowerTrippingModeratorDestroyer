@@ -20,7 +20,7 @@ OpRebirth.RadioHUD = RadioHUD
 
 RadioHUD.WIDTH = 340
 RadioHUD.HEIGHT = 68
-RadioHUD.EXPANDED_HEIGHT = 278
+RadioHUD.EXPANDED_HEIGHT = 334
 RadioHUD.LINE_MS = 24000
 
 local function enabled()
@@ -75,6 +75,26 @@ function RadioHUD.order(serviceId, side)
         if key and player.Say then pcall(function() player:Say(getText(key)) end) end
         RadioHUD.sync()
         return key == "UI_OpRebirth_LZ_Ordered"
+    end
+    return false
+end
+
+--- Send a two-way Air-Band faction fuel/supply aid call from the HUD.
+function RadioHUD.aid(side, kind)
+    local player = getSpecificPlayer and getSpecificPlayer(0)
+    if not player then return false end
+    if OpRebirth.Visuals and OpRebirth.Visuals.playAt then
+        OpRebirth.Visuals.playAt("OpRebirth_RadioSquelch", player:getX(), player:getY(), 0.5, 40)
+    end
+    if type(isClient) == "function" and isClient() then
+        sendClientCommand(OpRebirth.CHANNEL, "lz_aid", {side = side, kind = kind or "fuel"})
+        return true
+    end
+    if OpRebirth.LZ then
+        local key = OpRebirth.LZ.aid(player, side, kind or "fuel")
+        if key and player.Say then pcall(function() player:Say(getText(key)) end) end
+        RadioHUD.sync()
+        return key == "UI_OpRebirth_LZ_AidInbound"
     end
     return false
 end
@@ -176,11 +196,12 @@ local function makePanel()
             RadioHUD.toggleMarket()
             return true
         end
-        -- Clickable radio order rows when expanded
+        -- Clickable radio order & faction aid rows when expanded
         if RadioHUD.expanded then
             for _, row in ipairs(self.rowHits or {}) do
-                if y >= row.y1 and y <= row.y2 and row.available then
-                    RadioHUD.order(row.service, row.side)
+                if y >= row.y1 and y <= row.y2 and (not row.x1 or (x >= row.x1 and x <= row.x2)) and row.available then
+                    if row.aidKind then RadioHUD.aid(row.side, row.aidKind)
+                    else RadioHUD.order(row.service, row.side) end
                     return true
                 end
             end
@@ -256,17 +277,27 @@ local function makePanel()
         tm:DrawString(UIFont.Small, ox + 10, oy + 74,
             string.format("%s | Fuel %.1fx | %s", badge, mk.fuelIndex or 1.0, lzTxt), br, bg, bb, 0.95)
 
+        -- Faction Fuel & Fleet reserves line
+        local facs = mk.factions or {}
+        local mf = facs.military or {}
+        local sf = facs.survivors or {}
+        local rf = facs.raiders or {}
+        tm:DrawString(UIFont.Small, ox + 10, oy + 93,
+            string.format("Fuel  MIL:%d%%(%d)  SURV:%d%%(%d)  RAID:%d%%(%d)",
+                mf.fuel or 0, mf.fleet or 0, sf.fuel or 0, sf.fleet or 0, rf.fuel or 0, rf.fleet or 0),
+            0.78, 0.90, 0.82, 0.92)
+
         -- Game-Theory faction relations summary line
         local rels = mk.relations or {}
         local mr = rels["military:raiders"] and rels["military:raiders"].posture or "truce"
         local sr = rels["raiders:survivors"] and rels["raiders:survivors"].posture or "truce"
         local ms = rels["military:survivors"] and rels["military:survivors"].posture or "truce"
-        tm:DrawString(UIFont.Small, ox + 10, oy + 93,
+        tm:DrawString(UIFont.Small, ox + 10, oy + 111,
             string.format("M-R:%s  S-R:%s  M-S:%s", string.upper(mr), string.upper(sr), string.upper(ms)),
-            0.78, 0.86, 0.82, 0.9)
+            0.72, 0.82, 0.78, 0.88)
 
         -- Clickable Air-Band Radio Service Rows
-        local ry = 116
+        local ry = 132
         for _, srv in ipairs(Catalog.LZ.services) do
             local q = mk.quotes and mk.quotes[srv.id]
             local avail = q and q.available == true
@@ -280,6 +311,8 @@ local function makePanel()
                 tr, tg, tb = 0.88, 0.96, 0.88
                 local risk = (q.ripoffChance or 0) >= 15 and " !" or ""
                 right = string.format("%s  %d Fuel%s", SHORT_SIDE[q.side] or "?", q.fuelCost or 1, risk)
+            elseif q and q.shutdown then
+                right = getText("UI_OpRebirth_Market_collapsed")
             else
                 right = string.format("Need Class %s", ROMAN[srv.minClass] or tostring(srv.minClass))
             end
@@ -288,6 +321,25 @@ local function makePanel()
                           avail and 0.96 or 0.58, avail and 0.86 or 0.55, avail and 0.45 or 0.55, 0.95)
             self.rowHits[#self.rowHits + 1] = {y1 = ry, y2 = ry + 22, service = srv.id, side = q and q.side, available = avail}
             ry = ry + 26
+        end
+
+        -- Two-button Faction Aid row (works even when a faction is GROUNDED on fuel!)
+        if OpRebirth.setting("LZRefuelAid") ~= false then
+            local hasLZ = mk.lz ~= nil
+            local bw = math.floor((w - 22) / 2)
+            local ay = ry + 6
+            for idx, side in ipairs({"survivors", "military"}) do
+                local bx0 = 8 + (idx - 1) * (bw + 6)
+                self:drawRect(bx0, ay, bw, 22, 0.78, hasLZ and 0.12 or 0.08, hasLZ and 0.24 or 0.09, hasLZ and 0.28 or 0.10)
+                self:drawRectBorder(bx0, ay, bw, 22, 0.7, hasLZ and 0.30 or 0.22, hasLZ and 0.78 or 0.24, hasLZ and 0.82 or 0.26)
+                local txt = side == "survivors" and getText("UI_OpRebirth_HUD_AidSurv") or getText("UI_OpRebirth_HUD_AidMil")
+                tm:DrawString(UIFont.Small, ox + bx0 + 8, oy + ay + 3, txt,
+                              hasLZ and 0.72 or 0.50, hasLZ and 0.96 or 0.52, hasLZ and 0.98 or 0.54, 0.95)
+                self.rowHits[#self.rowHits + 1] = {
+                    x1 = bx0, x2 = bx0 + bw, y1 = ay, y2 = ay + 22,
+                    side = side, aidKind = "fuel", available = hasLZ,
+                }
+            end
         end
     end
     return panel

@@ -103,6 +103,10 @@ Actions.runs = {}
 -- and lands on open ground near the target. A bag only exists in the world once it has landed.
 -- Returns the first parachute, or nil when nothing could be dropped.
 function Actions.drop(flight, event)
+    if OpRebirth.NoFly and not flight.test and OpRebirth.NoFly.contains(flight.tx, flight.ty, 0) then
+        OpRebirth.log("flight " .. flight.id .. ": drop skipped inside No-Fly Zone")
+        return nil
+    end
     if event.sling and Actions.sling(flight) then return true end
     if event.lure then
         local sq = Actions.openGround(flight.tx, flight.ty, 10)
@@ -344,6 +348,10 @@ Actions.BLAST_FIRE = 35      -- percent chance a blast sets the ground alight
 --- Release a stick of bombs along the jet's heading, centred on its target. They burst in turn as
 -- the jet passes overhead.
 function Actions.bomb(flight, event)
+    if OpRebirth.NoFly and not flight.test and OpRebirth.NoFly.contains(flight.tx, flight.ty, 0) then
+        OpRebirth.log("flight " .. flight.id .. ": airstrike aborted over No-Fly Zone")
+        return 0
+    end
     local b = event.bombs
     OpRebirth.broadcast("bomb_warn", {x = flight.tx, y = flight.ty, delay = b.delay})
     for k = 1, b.count do
@@ -362,6 +370,10 @@ end
 --- A-10 close air support GAU-8 30mm gun run: 12 heavy strafing impacts along the jet's heading,
 -- with the iconic rotary-cannon BRRRRT arriving 0.45s after impacts start (real speed-of-sound delay).
 function Actions.gunRun(flight, event)
+    if OpRebirth.NoFly and not flight.test and OpRebirth.NoFly.contains(flight.tx, flight.ty, 0) then
+        OpRebirth.log("flight " .. flight.id .. ": gun run aborted over No-Fly Zone")
+        return 0
+    end
     local g = event.gunRun or {bursts = 12, spacing = 3.5, radius = 5, delay = 0.7}
     local dx, dy = flight.dx or 1, flight.dy or 0
     for k = 1, g.bursts do
@@ -868,25 +880,41 @@ end
 
 --- The aircraft hits the ground: fire, a loud bang, debris and its crew rising as zombies.
 function Actions.crash(flight, event)
-    OpRebirth.broadcast("crash", {id = flight.id, x = flight.x, y = flight.y})
-    local sq = Actions.openGround(flight.x, flight.y, 3)
+    if not flight or flight.crashed then return false end
+    flight.crashed = true
+    local cx, cy = flight.x, flight.y
+    if OpRebirth.NoFly then
+        -- Never explode or drop inaccessible wreckage inside an off-map RV / Vehicle Interior cell!
+        if OpRebirth.NoFly.interiorsOn() and OpRebirth.NoFly.isOffMap(cx, cy, 0) then
+            OpRebirth.log("flight " .. tostring(flight.id) .. " crash skipped inside off-map interior cell")
+            return false
+        end
+        if OpRebirth.NoFly.contains(cx, cy, 0) then
+            cx, cy = OpRebirth.NoFly.safeSpot(cx, cy)
+            OpRebirth.log("flight " .. tostring(flight.id) .. " crash diverted outside No-Fly Zone to " .. math.floor(cx) .. "," .. math.floor(cy))
+        end
+    end
+    local sq = Actions.openGround(cx, cy, 3)
     if not sq then
+        OpRebirth.broadcast("crash", {id = flight.id, x = cx, y = cy})
         OpRebirth.log("flight " .. flight.id .. " crashed out of sight")
-        Actions.later(flight, flight.x, flight.y)
-        if OpRebirth.Story then OpRebirth.Story.crashed(flight, flight.x, flight.y) end
+        Actions.later(flight, cx, cy)
+        if OpRebirth.Story then OpRebirth.Story.crashed(flight, cx, cy) end
         if OpRebirth.Territory then OpRebirth.Territory.crashed(flight) end
-        if OpRebirth.LZ then OpRebirth.LZ.crashed(flight, flight.x, flight.y) end
-        if OpRebirth.Market and not flight.lzOrder and not flight.refuelSide then
+        if OpRebirth.LZ then OpRebirth.LZ.crashed(flight, cx, cy) end
+        if OpRebirth.Market and not flight.lzOrder and not flight.refuelSide and not flight.lzAid then
             OpRebirth.Market.onLoss(flight, flight.airWarSide)
         end
         return false
     end
-    if type(addSound) == "function" then addSound(nil, sq:getX(), sq:getY(), 0, 180, 100) end
     local x, y = Actions.remains(flight, sq, true)
+    if type(addSound) == "function" then addSound(nil, math.floor(x), math.floor(y), 0, 180, 100) end
+    -- Broadcast exact final wreck coordinates so map pins land right on the wreck itself
+    OpRebirth.broadcast("crash", {id = flight.id, x = x, y = y})
     if OpRebirth.Story then OpRebirth.Story.crashed(flight, x, y) end
     if OpRebirth.Territory then OpRebirth.Territory.crashed(flight) end
     if OpRebirth.LZ then OpRebirth.LZ.crashed(flight, x, y) end
-    if OpRebirth.Market and not flight.lzOrder and not flight.refuelSide then
+    if OpRebirth.Market and not flight.lzOrder and not flight.refuelSide and not flight.lzAid then
         OpRebirth.Market.onLoss(flight, flight.airWarSide)
     end
     OpRebirth.log("flight " .. flight.id .. " crashed at " .. x .. "," .. y)
@@ -938,6 +966,8 @@ function Actions.remains(flight, sq, burning)
                 data.aircraft = flight.aircraft
                 data.event = flight.event
                 data.day = OpRebirth.day()
+                data.crashX = x
+                data.crashY = y
                 data.decoded = false
             end)
             if hold then hold:AddItem(box) else Actions.place(sq, box, ZombRandFloat(0.2, 0.8), ZombRandFloat(0.2, 0.8)) end
@@ -960,13 +990,18 @@ local function sites()
 end
 Actions.sites = sites
 
---- Keep a crash at (x, y) for later.
+--- Keep a crash at (x, y) for later (never storing off-map interior cells or No-Fly Zones).
 function Actions.later(flight, x, y)
     if not flight or flight.test or not x then return nil end
+    if OpRebirth.NoFly then
+        if OpRebirth.NoFly.interiorsOn() and OpRebirth.NoFly.isOffMap(x, y, 0) then return nil end
+        if OpRebirth.NoFly.contains(x, y, 0) then x, y = OpRebirth.NoFly.safeSpot(x, y) end
+    end
     local list = sites()
     while #list >= Catalog.MODELS.sitesKept do table.remove(list, 1) end
     local site = {x = math.floor(x), y = math.floor(y), id = flight.id or 0, event = flight.event,
-                  aircraft = flight.aircraft, shotDown = flight.shotDown or nil, day = OpRebirth.day()}
+                  aircraft = flight.aircraft, crew = flight.crew, shotDown = flight.shotDown or nil,
+                  day = OpRebirth.day(), decodedByBox = false}
     list[#list + 1] = site
     return site
 end
@@ -974,7 +1009,13 @@ end
 --- An aircraft comes down far from everyone: one boom heard from far off, smoke on the horizon, and
 -- the wreck kept for whoever goes looking. `quiet`: not a crew the story follows (an air battle's).
 function Actions.farCrash(flight, x, y, quiet)
+    if not flight or flight.crashed then return false end
+    flight.crashed = true
     x, y = x or flight.x, y or flight.y
+    if OpRebirth.NoFly then
+        if OpRebirth.NoFly.interiorsOn() and OpRebirth.NoFly.isOffMap(x, y, 0) then return false end
+        if OpRebirth.NoFly.contains(x, y, 0) then x, y = OpRebirth.NoFly.safeSpot(x, y) end
+    end
     OpRebirth.broadcast("crash", {id = flight.id, x = x, y = y, far = true})
     Actions.later(flight, x, y)
     if OpRebirth.Story and not quiet then OpRebirth.Story.crashed(flight, x, y) end
@@ -1020,8 +1061,9 @@ local function findPlayerItem(player, itemOrId, expectedType)
     return found
 end
 
---- Decode a salvaged flight recorder (Black Box): reveals an unvisited crash site (or creates a
--- forgotten wreck site out in the county) and pins it straight onto the player's world map.
+--- Decode a salvaged flight recorder (Black Box): reveals the newest unvisited crash site (never
+-- repeating an already-decoded site, and never placing a site in an off-map interior or No-Fly Zone)
+-- and pins it straight onto the player's world map.
 function Actions.decodeBlackBox(player, itemOrId)
     if not player then return nil end
     local box = findPlayerItem(player, itemOrId, Catalog.BLACKBOX_ITEM)
@@ -1030,22 +1072,57 @@ function Actions.decodeBlackBox(player, itemOrId)
     if data.decoded then return "UI_OpRebirth_BlackBoxAlready" end
     data.decoded = true
 
+    -- Ensure the source wreck this black box came from is also pinned if it wasn't yet
+    if data.crashX and data.crashY then
+        local srcLabel = data.crew and (tostring(data.crew) .. " crash") or nil
+        OpRebirth.sendTo(player, "mappin", {kind = "crash", x = data.crashX, y = data.crashY, label = srcLabel})
+    end
+
     local px, py = player:getX(), player:getY()
+    local NoFly = OpRebirth.NoFly
+    -- If the player is decoding inside an RV/vehicle interior, anchor around a valid Knox spot instead
+    if NoFly and NoFly.isOffMap(px, py, 0) then px, py = NoFly.safeSpot(px, py) end
+
+    -- Prefer the NEWEST unrevealed crash site (walk backwards so we don't repeat old stale wrecks)
     local targetSite = nil
-    for _, s in ipairs(sites()) do
-        if OpRebirth.distance(px, py, s.x, s.y) >= 60 then targetSite = s break end
+    local list = sites()
+    for i = #list, 1, -1 do
+        local s = list[i]
+        if s and not s.decodedByBox
+           and not (NoFly and NoFly.contains(s.x, s.y, 0))
+           and OpRebirth.distance(px, py, s.x, s.y) >= 60 then
+            targetSite = s
+            break
+        end
     end
     if not targetSite then
         local range = Catalog.BLACKBOX and Catalog.BLACKBOX.siteRange or {260, 560}
-        local ang = ZombRandFloat(0, math.pi * 2)
-        local dist = ZombRandFloat(range[1], range[2])
-        local sx, sy = math.floor(px + math.cos(ang) * dist), math.floor(py + math.sin(ang) * dist)
+        local sx, sy = nil, nil
+        for _ = 1, 16 do
+            local ang = ZombRandFloat(0, math.pi * 2)
+            local dist = ZombRandFloat(range[1], range[2])
+            local cx, cy = math.floor(px + math.cos(ang) * dist), math.floor(py + math.sin(ang) * dist)
+            if not (NoFly and NoFly.contains(cx, cy, 0)) then
+                sx, sy = cx, cy
+                break
+            end
+        end
+        if not sx then
+            local ang = ZombRandFloat(0, math.pi * 2)
+            sx, sy = math.floor(px + math.cos(ang) * range[1]), math.floor(py + math.sin(ang) * range[1])
+            if NoFly then sx, sy = NoFly.safeSpot(sx, sy) end
+        end
         local crafts = {"utility", "civil", "light", "scout"}
         targetSite = Actions.later({id = 0, event = "patrol", aircraft = crafts[ZombRand(#crafts) + 1]}, sx, sy)
     end
     if targetSite then
-        local label = data.crew and (tostring(data.crew) .. " wreck") or nil
-        OpRebirth.sendTo(player, "mappin", {kind = "blackbox", x = targetSite.x, y = targetSite.y, label = label})
+        targetSite.decodedByBox = true
+        local st = OpRebirth.Scheduler.state()
+        st.boxSeq = (st.boxSeq or 0) + 1
+        local label = (targetSite.crew and (tostring(targetSite.crew) .. " wreck"))
+                   or (data.crew and (tostring(data.crew) .. " lead #" .. st.boxSeq))
+                   or ("Wreck #" .. tostring(st.boxSeq))
+        OpRebirth.sendTo(player, "mappin", {kind = "blackbox", x = targetSite.x, y = targetSite.y, label = label, dedup = 10})
         data.pinX, data.pinY = targetSite.x, targetSite.y
     end
     if OpRebirth.Sides and OpRebirth.setting("Consequences") ~= false and data.event then

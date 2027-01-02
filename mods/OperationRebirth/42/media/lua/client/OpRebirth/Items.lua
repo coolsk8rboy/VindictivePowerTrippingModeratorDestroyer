@@ -201,7 +201,24 @@ local function lzAction(playerNum, cmd, args)
     if cmd == "lz_mark" then key = LZ.mark(player, args and args.x, args and args.y)
     elseif cmd == "lz_upgrade" then key = LZ.upgrade(player)
     elseif cmd == "lz_lights" then key = LZ.toggleLights(player)
-    elseif cmd == "lz_dismantle" then key = LZ.dismantle(player) end
+    elseif cmd == "lz_dismantle" then key = LZ.dismantle(player)
+    elseif cmd == "lz_aid" then key = LZ.aid(player, args and args.side, args and args.kind) end
+    if key then say(player, key) end
+    return true
+end
+
+local function nfzAction(playerNum, cmd, args)
+    local player = getSpecificPlayer(playerNum or 0)
+    if not player then return false end
+    if type(isClient) == "function" and isClient() then
+        sendClientCommand(OpRebirth.CHANNEL, cmd, args or {})
+        return true
+    end
+    local NoFly = OpRebirth.NoFly
+    if not NoFly then return false end
+    local key
+    if cmd == "nfz_add" then key = NoFly.add(player, args and args.x, args and args.y)
+    elseif cmd == "nfz_remove" then key = NoFly.removeNear(player, args and args.x, args and args.y) end
     if key then say(player, key) end
     return true
 end
@@ -213,6 +230,15 @@ end
 function Items.upgradeLZ(_, playerNum) return lzAction(playerNum, "lz_upgrade") end
 function Items.toggleLZLights(_, playerNum) return lzAction(playerNum, "lz_lights") end
 function Items.dismantleLZ(_, playerNum) return lzAction(playerNum, "lz_dismantle") end
+function Items.aidLZ(spec, playerNum) return lzAction(playerNum, "lz_aid", spec) end
+function Items.addNFZ(sq, playerNum)
+    local x, y = sq and sq:getX(), sq and sq:getY()
+    return nfzAction(playerNum, "nfz_add", {x = x, y = y})
+end
+function Items.removeNFZ(sq, playerNum)
+    local x, y = sq and sq:getX(), sq and sq:getY()
+    return nfzAction(playerNum, "nfz_remove", {x = x, y = y})
+end
 
 --- World right-click menu: shut off/dismantle acoustic lures, AND simple 1-click Class I-III Landing Zone controls.
 function Items.fillWorldMenu(playerNum, context, worldObjects, test)
@@ -266,10 +292,39 @@ function Items.fillWorldMenu(playerNum, context, worldObjects, test)
         elseif ownLZ.class >= 3 then
             context:addOption(getText("UI_OpRebirth_LZ_ToggleLightsMenu"), ownLZ, Items.toggleLZLights, playerNum)
         end
+        if OpRebirth.setting("LZRefuelAid") ~= false then
+            local aidOpt = context:addOption(getText("UI_OpRebirth_LZ_AidMenu"), nil, nil)
+            local sub = context.getNew and context:getNew(context) or nil
+            if sub and context.addSubMenu then
+                context:addSubMenu(aidOpt, sub)
+                sub:addOption(getText("UI_OpRebirth_LZ_AidFuelSurv"), {side = "survivors", kind = "fuel"}, Items.aidLZ, playerNum)
+                sub:addOption(getText("UI_OpRebirth_LZ_AidFuelMil"), {side = "military", kind = "fuel"}, Items.aidLZ, playerNum)
+                sub:addOption(getText("UI_OpRebirth_LZ_AidSupSurv"), {side = "survivors", kind = "supplies"}, Items.aidLZ, playerNum)
+                sub:addOption(getText("UI_OpRebirth_LZ_AidSupMil"), {side = "military", kind = "supplies"}, Items.aidLZ, playerNum)
+            else
+                context:addOption(getText("UI_OpRebirth_LZ_AidFuelSurv"), {side = "survivors", kind = "fuel"}, Items.aidLZ, playerNum)
+                context:addOption(getText("UI_OpRebirth_LZ_AidFuelMil"), {side = "military", kind = "fuel"}, Items.aidLZ, playerNum)
+            end
+        end
         context:addOption(getText("UI_OpRebirth_LZ_DismantleMenu"), ownLZ, Items.dismantleLZ, playerNum)
     else
         local labelKey = ownLZ and "UI_OpRebirth_LZ_MoveMenu" or "UI_OpRebirth_LZ_MarkMenu"
         context:addOption(getText(labelKey), clickSq, Items.markLZ, playerNum)
+    end
+
+    -- No-Fly Zone toggle on any ground tile
+    if OpRebirth.setting("NoFlyZones") ~= false then
+        local inNFZ = false
+        local zones = (OpRebirth.SkyFX and OpRebirth.SkyFX.noFlyZones)
+                   or (OpRebirth.NoFly and OpRebirth.NoFly.zones and OpRebirth.NoFly.zones()) or {}
+        for _, z in ipairs(zones) do
+            if OpRebirth.distance(cx, cy, z.x, z.y) <= (z.r or 180) then inNFZ = true break end
+        end
+        if inNFZ then
+            context:addOption(getText("UI_OpRebirth_NFZ_RemoveMenu"), clickSq, Items.removeNFZ, playerNum)
+        else
+            context:addOption(getText("UI_OpRebirth_NFZ_AddMenu"), clickSq, Items.addNFZ, playerNum)
+        end
     end
 end
 

@@ -40,8 +40,10 @@ end
 
 --- Someone close enough to the base for raiders to come (and for the area to be loaded), or nil.
 function Raids.home(base)
+    if OpRebirth.NoFly and OpRebirth.NoFly.contains(base.x, base.y, 0) then return nil end
     local best, bestDistance = nil, Catalog.RAIDS.homeRange
-    for _, player in ipairs(OpRebirth.players()) do
+    local list = OpRebirth.NoFly and OpRebirth.NoFly.validPlayers() or OpRebirth.players()
+    for _, player in ipairs(list) do
         local d = OpRebirth.distance(player:getX(), player:getY(), base.x, base.y)
         if d <= bestDistance then best, bestDistance = player, d end
     end

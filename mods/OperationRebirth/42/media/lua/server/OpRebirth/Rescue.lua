@@ -8,6 +8,7 @@
 -- test flights included, so the options page can't be used as a free taxi.
 
 local OpRebirth = require "OpRebirth/Core"
+local pcall = OpRebirth.watch("Rescue")
 local Catalog = require "OpRebirth/Catalog"
 
 local Rescue = {}
@@ -55,6 +56,9 @@ function Rescue.board(player, x, y)
     x, y = tonumber(x), tonumber(y)
     if not player then return "UI_OpRebirth_RescueGone" end
     if not (x and y) or x ~= x or y ~= y or x < 0 or y < 0 or x > Rescue.WORLD_LIMIT or y > Rescue.WORLD_LIMIT then
+        return "UI_OpRebirth_RescueNoMarker"
+    end
+    if OpRebirth.NoFly and OpRebirth.NoFly.isOffMap(x, y, 0) then
         return "UI_OpRebirth_RescueNoMarker"
     end
     local flight = Rescue.near(player)

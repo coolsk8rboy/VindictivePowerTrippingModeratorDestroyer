@@ -88,7 +88,7 @@ end
 
 --- One step of a running set piece. Launches go to each player in turn.
 function Specials.act(run, step)
-    local players = OpRebirth.players()
+    local players = OpRebirth.NoFly and OpRebirth.NoFly.validPlayers() or OpRebirth.players()
     if #players == 0 then return end
     run.turn = run.turn + 1
     local player = players[(run.turn - 1) % #players + 1]
@@ -123,7 +123,7 @@ end
 
 --- Start a set piece now. Returns true when it started.
 function Specials.start(id, player)
-    local players = OpRebirth.players()
+    local players = OpRebirth.NoFly and OpRebirth.NoFly.validPlayers() or OpRebirth.players()
     player = player or (#players > 0 and players[ZombRand(#players) + 1]) or nil
     if not player then return false end
     if id == "finale" then

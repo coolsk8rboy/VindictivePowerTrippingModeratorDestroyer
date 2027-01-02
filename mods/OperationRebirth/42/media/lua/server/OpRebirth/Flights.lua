@@ -36,7 +36,7 @@ function Flights.count()
 end
 
 local function randomPlayer()
-    local players = OpRebirth.players()
+    local players = OpRebirth.NoFly and OpRebirth.NoFly.validPlayers() or OpRebirth.players()
     if #players == 0 then return nil end
     return players[ZombRand(#players) + 1]
 end
@@ -54,6 +54,22 @@ function Flights.launch(eventId, opts)
     if not aircraft then return nil end
     local player = opts.player or randomPlayer()
     if not player then return nil end
+    -- Never target a player inside a protected Vehicle Interior or No-Fly Zone (unless explicitly forced/test)
+    if OpRebirth.NoFly and not opts.test and not opts.allowNoFly then
+        if opts.fixed then
+            if OpRebirth.NoFly.contains(opts.fixed.x, opts.fixed.y, 0) then
+                OpRebirth.log("launch " .. event.id .. " skipped: spot inside No-Fly Zone")
+                return nil
+            end
+        elseif OpRebirth.NoFly.isBlockedPlayer(player) then
+            local alt = randomPlayer()
+            if not alt then
+                OpRebirth.log("launch " .. event.id .. " skipped: player inside Vehicle Interior or No-Fly Zone")
+                return nil
+            end
+            player = alt
+        end
+    end
 
     local tx, ty = player:getX(), player:getY()
     if opts.fixed then tx, ty = opts.fixed.x, opts.fixed.y end
@@ -160,7 +176,9 @@ function Flights.clearOfPlayers(x, y, clear)
 end
 
 function Flights.remove(id, reason)
-    if not Flights.list[id] then return end
+    local flight = Flights.list[id]
+    if not flight then return end
+    flight.removed = true
     Flights.list[id] = nil
     OpRebirth.broadcast("remove", {id = id})
     OpRebirth.log("flight " .. id .. " ended: " .. tostring(reason))
@@ -371,13 +389,19 @@ end
 --- The aircraft starts to fall: tell the clients and let the crew call it in (unless silent).
 -- Non-combat mechanical failures have a 40% chance of entering a forward-gliding autorotation instead of a spinout.
 function Flights.fail(flight, silent)
+    if not flight or flight.crashed or flight.removed or flight.state == "falling" then return end
     flight.crashAfter = nil
+    flight.ghostFailAt = nil
+    flight.duel = nil
+    flight.farCrash = nil
     local craft = Catalog.aircraft(flight.aircraft)
     if not flight.shotDown and not flight.combatKill and not (craft and craft.jet) and ZombRand(100) < 40 then
         flight.failKind = "autorotate"
     else
         flight.failKind = "spin"
     end
+    -- Clamp vertical velocity downward immediately so a climbing jet/heli never rises after failing
+    flight.vz = math.min(flight.vz or 0, -2.5)
     enter(flight, "falling")
     OpRebirth.broadcast("failing", {id = flight.id})
     if not silent then Flights.mayday(flight) end
@@ -386,6 +410,7 @@ end
 --- Two converging aircraft collide in mid-air: bright flash, partner peels off smoking, lead spirals
 -- down leaving a burning debris trail.
 function Flights.collide(flight, partner)
+    if not flight or flight.crashed or flight.removed or flight.state == "falling" then return end
     local mx, my = flight.x, flight.y
     if partner then
         mx, my = (flight.x + partner.x) * 0.5, (flight.y + partner.y) * 0.5
@@ -755,6 +780,19 @@ local function update(flight, dt)
     end
 
     if flight.state ~= "falling" then refreshTarget(flight, dt) end
+    -- If target drifted into a Vehicle Interior or player No-Fly Zone, peel off safely
+    if OpRebirth.NoFly and not flight.test and not flight.allowNoFly
+       and (flight.state == "approach" or flight.state == "work")
+       and OpRebirth.NoFly.contains(flight.tx, flight.ty, 0) then
+        enter(flight, "leave")
+        flight.exitX, flight.exitY = flight.dx, flight.dy
+    end
+    -- Low-fuel lost / straggler crews can divert onto a nearby player LZ that has fuel cans on the pad!
+    if OpRebirth.LZ and OpRebirth.LZ.tryEmergencyDivert
+       and (flight.state == "approach" or flight.state == "work")
+       and not flight.saved and not flight.lzDiverted and not flight.crashed then
+        OpRebirth.LZ.tryEmergencyDivert(flight, event)
+    end
     if flight.raid and OpRebirth.Raids then OpRebirth.Raids.update(flight, event, dt) end
     local distance = OpRebirth.distance(flight.x, flight.y, flight.tx, flight.ty)
     -- a flight can change what it does (a lost crew talked down by a flare lands instead of circling)
@@ -873,7 +911,7 @@ local function update(flight, dt)
                         flight.landed = true
                         if OpRebirth.Rescue then OpRebirth.Rescue.touchdown(flight, event) end
                         if flight.raid and OpRebirth.Raids then OpRebirth.Raids.touchdown(flight, event) end
-                        if (flight.lzOrder or flight.refuelSide) and OpRebirth.LZ then OpRebirth.LZ.touchdown(flight) end
+                        if (flight.lzOrder or flight.refuelSide or flight.lzAid or flight.lzDiverted) and OpRebirth.LZ then OpRebirth.LZ.touchdown(flight) end
                         if flight.squad and OpRebirth.ALife then pcall(OpRebirth.ALife.touchdown, flight) end
                     end
                     altWant, want = 0, 0
@@ -932,7 +970,9 @@ local function update(flight, dt)
             end
         end
         strafeAlongPass(flight, event, distance, dt)
-        if event.ghost and distance >= (flight.ghostFailAt or 110) and Flights.clearOfPlayers(flight.x, flight.y, 18) then
+        if event.ghost and not flight.crashed and distance >= (flight.ghostFailAt or 110)
+           and Flights.clearOfPlayers(flight.x, flight.y, 18)
+           and not (OpRebirth.NoFly and OpRebirth.NoFly.contains(flight.x, flight.y, 0)) then
             Flights.fail(flight, true)   -- dead pilot: fuel runs dry with no mayday call
             return nil
         end
@@ -960,7 +1000,7 @@ local function update(flight, dt)
             flight.dx, flight.dy = math.cos(h), math.sin(h)
             local drag = math.max(0, 1 - 0.35 * dt)
             flight.vx, flight.vy = (flight.vx or 0) * drag, (flight.vy or 0) * drag
-            flight.vz = math.max(-12, (flight.vz or 0) - 4 * dt)
+            flight.vz = math.max(-12, math.min(-2.0, (flight.vz or -2.5) - 4 * dt))
         end
         flight.alt = flight.alt + flight.vz * dt
         flight.x, flight.y = flight.x + flight.vx * dt, flight.y + flight.vy * dt
@@ -1084,6 +1124,7 @@ if not Flights.registered and Events then
             Flights.publish(true, player)
             if OpRebirth.LZ then OpRebirth.LZ.publish(player) end
             if OpRebirth.Market then OpRebirth.Market.publish(player) end
+            if OpRebirth.NoFly then OpRebirth.NoFly.publish(player) end
         end
     end)
 end

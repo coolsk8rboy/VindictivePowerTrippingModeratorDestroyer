@@ -223,10 +223,12 @@ Effects.FAR_GUNS = 1400       -- tiles: gunfire from a fight far off is heard th
 Effects.FAR_BOOM = 2400       -- tiles: an aircraft coming down far off is heard this far
 Effects.SMOKE_SECONDS = 900   -- its smoke stays marked on the horizon this long
 OpRebirth.handlers.crash = function(args)
+    if not (args and args.x and args.y) then return end
     if args.far then
-        -- far across the county: one boom on the wind, then smoke on the horizon
+        -- far across the county: one boom on the wind, smoke on the horizon, and a world-map pin
         Visuals.playAt(Effects.bangSound(), args.x, args.y, 3, Effects.FAR_BOOM)
         Effects.mark("smoke", args.x, args.y, Effects.SMOKE_SECONDS)
+        if OpRebirth.MapPins then OpRebirth.MapPins.add("crash", args.x, args.y) end
     else
         Visuals.playAt(Effects.bangSound(), args.x, args.y, 1.5)
         Effects.mark("crash", args.x, args.y, 300)

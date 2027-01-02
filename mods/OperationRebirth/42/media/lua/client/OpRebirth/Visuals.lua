@@ -12,12 +12,13 @@ local OpRebirth = require "OpRebirth/Core"
 local pcall = OpRebirth.watch("Visuals")
 local Catalog = require "OpRebirth/Catalog"
 
-local Visuals = {flights = {}, audio = {}, lastMs = nil}
+local Visuals = {flights = {}, audio = {}, ended = {}, lastMs = nil}
 OpRebirth.Visuals = Visuals
 
 Visuals.NEAR = 30
 Visuals.HEARING = 700     -- tiles; beyond this a flight is silent
 Visuals.STALE_MS = 3000   -- a flight missing from updates this long is removed
+Visuals.ENDED_MS = 30000  -- ignore late snapshots for a crashed/removed flight this long
 
 function Visuals.option(name, default)
     local options = PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(OpRebirth.MOD_ID)
@@ -76,6 +77,7 @@ end
 
 function Visuals.remove(id)
     Visuals.flights[id] = nil
+    Visuals.ended[id] = OpRebirth.nowMs()
     stopAudio(id)
     local renderer = Visuals.renderer()
     if renderer then pcall(renderer.remove, id) end
@@ -83,6 +85,7 @@ end
 
 function Visuals.clear()
     for id in pairs(Visuals.flights) do Visuals.remove(id) end
+    Visuals.ended = {}
     Visuals.silence()
     local renderer = Visuals.renderer()
     if renderer then pcall(renderer.clear) end
@@ -90,7 +93,11 @@ end
 
 function Visuals.receive(list)
     local now = OpRebirth.nowMs()
+    for eid, at in pairs(Visuals.ended) do
+        if now - at > Visuals.ENDED_MS then Visuals.ended[eid] = nil end
+    end
     for _, snap in ipairs(list) do
+        if not Visuals.ended[snap.id] then
         local flight = Visuals.flights[snap.id]
         if not flight then
             flight = {id = snap.id, x = snap.x, y = snap.y, z = snap.z, ex = 0, ey = 0}
@@ -112,6 +119,7 @@ function Visuals.receive(list)
             flight.x, flight.y, flight.ex, flight.ey = snap.x, snap.y, 0, 0
         end
         flight.seen = now
+        end
     end
 end
 
@@ -374,6 +382,7 @@ if not Visuals.registered and Events then
         else
             if OpRebirth.LZ then OpRebirth.LZ.publish() end
             if OpRebirth.Market then OpRebirth.Market.publish() end
+            if OpRebirth.NoFly then OpRebirth.NoFly.publish() end
         end
     end)
     Events.OnMainMenuEnter.Add(Visuals.clear)

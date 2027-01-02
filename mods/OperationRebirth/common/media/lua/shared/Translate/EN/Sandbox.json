@@ -146,5 +146,13 @@
   "Sandbox_OpRebirth_AirWars_option1": "Off",
   "Sandbox_OpRebirth_AirWars_option2": "Rare",
   "Sandbox_OpRebirth_AirWars_option3": "Active",
-  "Sandbox_OpRebirth_AirWars_option4": "Fierce"
+  "Sandbox_OpRebirth_AirWars_option4": "Fierce",
+  "Sandbox_OpRebirth_ProtectVehicleInteriors": "Protect vehicle interiors (RV / Interior mods)",
+  "Sandbox_OpRebirth_ProtectVehicleInteriors_tooltip": "Automatically detects off-map RV / Vehicle Interior cells and basements so flights, crashes, drops and airstrikes never target or explode inside vehicle interiors.",
+  "Sandbox_OpRebirth_NoFlyZones": "Player No-Fly Zones",
+  "Sandbox_OpRebirth_NoFlyZones_tooltip": "Allow players to mark No-Fly Zones (by right-clicking the ground or placing a map note containing \"NFZ\" or \"No-Fly\"). Aircraft will not target, crash, drop crates or bomb inside marked No-Fly Zones.",
+  "Sandbox_OpRebirth_NoFlyRadius": "No-Fly Zone radius (tiles)",
+  "Sandbox_OpRebirth_NoFlyRadius_tooltip": "Default radius in tiles for each player-marked No-Fly Zone.",
+  "Sandbox_OpRebirth_LZRefuelAid": "Faction refuel & supply aid on Landing Zones",
+  "Sandbox_OpRebirth_LZRefuelAid_tooltip": "Let players donate fuel cans or supplies on their Landing Zone to restore grounded factions' fuel reserves, boost standing and territory hold, and let low-fuel lost helicopters divert onto your LZ for fuel."
 }

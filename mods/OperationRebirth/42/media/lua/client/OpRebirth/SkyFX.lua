@@ -17,6 +17,7 @@ local SkyFX = {
     bombs = {},
     wrecks = {},
     lzs = {},
+    noFlyZones = {},
     shake = 0,
     shakeX = 0,
     shakeY = 0,
@@ -208,6 +209,7 @@ end
 
 OpRebirth.handlers.flares = function(args) SkyFX.decoyFlares(args) end
 OpRebirth.handlers.lzs = function(args) SkyFX.lzs = (args and args.list) or {} end
+OpRebirth.handlers.nofly = function(args) SkyFX.noFlyZones = (args and args.list) or {} end
 
 --- Advance tracers, falling bombs, particles, crash smoke columns and screen shake.
 function SkyFX.step(dt)
@@ -589,6 +591,7 @@ SkyFX.makeCanvas = makeCanvas
 function SkyFX.clear()
     SkyFX.canvas = nil
     SkyFX.lzs = {}
+    SkyFX.noFlyZones = {}
     SkyFX.tracers = {}
     SkyFX.particles = {}
     SkyFX.bombs = {}

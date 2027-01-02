@@ -2,8 +2,9 @@
 -- Copyright (c) 2026 Plytz. All rights reserved. See common/LICENSE.txt.
 --
 -- When the rescue helicopter has landed, a player who walks up to it is asked whether to board. The
--- destination is the newest marker on their world map. Once the authority agrees, the screen fades
--- out, the player is set down at the marker, and the screen fades back in.
+-- destination is the newest manual marker on their world map (skipping vanilla default town labels,
+-- No-Fly Zone notes and Knox Airspace's own auto-placed pins). Once the authority agrees, the screen
+-- fades out, the player is flown to the marker via Build 42's teleportTo API, and the screen fades in.
 
 require "ISUI/ISModalDialog"
 local OpRebirth = require "OpRebirth/Core"
@@ -21,24 +22,89 @@ local function note(player, key)
     if player and player.Say then pcall(function() player:Say(getText(key)) end) end
 end
 
---- The newest marker the player has put on their world map, or nil. The map's markers are only
--- known once the map has been opened this session.
-function Boarding.mapMarker()
+local function fadeOut(seconds)
+    if not UIManager then return end
+    if pcall(function() UIManager.FadeOut(0, seconds) end) then return end
+    pcall(function() UIManager.FadeOut(seconds) end)
+end
+
+local function fadeIn(seconds)
+    if not UIManager then return end
+    if pcall(function() UIManager.FadeIn(0, seconds) end) then return end
+    pcall(function() UIManager.FadeIn(seconds) end)
+end
+
+local function movePlayer(player, x, y)
+    if not player then return false end
+    if player.teleportTo and pcall(function() player:teleportTo(x, y, 0) end) then return true end
+    return pcall(function()
+        player:setX(x); player:setY(y); player:setZ(0)
+        if player.setLastX then player:setLastX(x); player:setLastY(y); player:setLastZ(0) end
+    end)
+end
+
+local function symbolsApi()
+    if OpRebirth.MapPins and OpRebirth.MapPins.symbolsApi then
+        local api = OpRebirth.MapPins.symbolsApi()
+        if api then return api end
+    end
     local map = ISWorldMap_instance
     if not (map and map.mapAPI) then return nil end
     local api = nil
     pcall(function() api = map.mapAPI:getSymbolsAPIv2() end)
     if not api then pcall(function() api = map.mapAPI:getSymbolsAPI() end) end
+    return api
+end
+
+local function isPlayerManualSymbol(sym)
+    if not sym then return false end
+    -- Skip vanilla built-in town labels and Knox Airspace's own non-user-defined auto-pins
+    if sym.isUserDefined then
+        local ok, userDef = pcall(function() return sym:isUserDefined() end)
+        if ok and userDef == false then return false end
+    end
+    -- In multiplayer, only trust markers created by the local player
+    if sym.isAuthorLocalPlayer then
+        local ok, own = pcall(function() return sym:isAuthorLocalPlayer() end)
+        if ok and own == false then return false end
+    end
+    -- Skip "NFZ" / "No-Fly" notes so the rescue heli never flies you into a No-Fly Zone label
+    if sym.isText then
+        local okT, isTxt = pcall(function() return sym:isText() end)
+        if okT and isTxt then
+            local txt = ""
+            pcall(function()
+                txt = (sym.getUntranslatedText and sym:getUntranslatedText())
+                   or (sym.getTranslatedText and sym:getTranslatedText()) or ""
+            end)
+            if OpRebirth.MapPins and OpRebirth.MapPins.isNFZText and OpRebirth.MapPins.isNFZText(txt) then
+                return false
+            end
+        end
+    end
+    local sx, sy = nil, nil
+    pcall(function() sx, sy = sym:getWorldX(), sym:getWorldY() end)
+    if not (sx and sy) or sx ~= sx or sy ~= sy or sx < 0 or sy < 0 then return false end
+    if OpRebirth.MapPins and OpRebirth.MapPins.isOwnPin and OpRebirth.MapPins.isOwnPin(sx, sy) then
+        return false
+    end
+    return true, sx, sy
+end
+
+--- The newest manual marker the player has put on their world map, or nil.
+function Boarding.mapMarker()
+    local api = symbolsApi()
     if not api then return nil end
     local count = 0
     pcall(function() count = api:getSymbolCount() end)
     if not count or count <= 0 then return nil end
-    local x, y = nil, nil
-    pcall(function()
-        local symbol = api:getSymbolByIndex(count - 1)
-        x, y = symbol:getWorldX(), symbol:getWorldY()
-    end)
-    return x, y
+    for i = count - 1, 0, -1 do
+        local sym = nil
+        pcall(function() sym = api:getSymbolByIndex(i) end)
+        local ok, x, y = isPlayerManualSymbol(sym)
+        if ok and x and y then return x, y end
+    end
+    return nil
 end
 
 --- Ask the authority to fly this player to (x, y).
@@ -62,7 +128,7 @@ function Boarding.answer(target, button)
     if not x then
         -- the map's markers are only known once it has been opened: open it for them
         note(player, "UI_OpRebirth_RescueNoMarker")
-        pcall(function() ISWorldMap.ShowWorldMap(0) end)
+        pcall(function() if ISWorldMap and ISWorldMap.ShowWorldMap then ISWorldMap.ShowWorldMap(0) end end)
         return
     end
     Boarding.request(player, x, y)
@@ -77,7 +143,7 @@ end
 function Boarding.ask()
     Boarding.asking = true
     local ok = pcall(function()
-        local modal = ISModalDialog:new(0, 0, 420, 160, getText("UI_OpRebirth_RescueAsk"), true, nil, Boarding.answer, 0)
+        local modal = ISModalDialog:new(0, 0, 460, 170, getText("UI_OpRebirth_RescueAsk"), true, nil, Boarding.answer, nil)
         modal:initialise()
         modal:addToUIManager()
     end)
@@ -92,11 +158,8 @@ function Boarding.tick()
         local spot = Boarding.pending
         Boarding.pending = nil
         if player then
-            pcall(function()
-                player:setX(spot.x); player:setY(spot.y); player:setZ(0)
-                player:setLx(spot.x); player:setLy(spot.y); player:setLz(0)
-            end)
-            pcall(function() UIManager.FadeIn(1.5) end)
+            movePlayer(player, spot.x, spot.y)
+            fadeIn(1.5)
             note(player, "UI_OpRebirth_RescueArrived")
         end
         return
@@ -113,7 +176,15 @@ function Boarding.tick()
     if OpRebirth.distance(player:getX(), player:getY(), flight.x, flight.y) <= Boarding.ASK_RANGE then Boarding.ask() end
 end
 
+function Boarding.clear()
+    Boarding.landed = nil
+    Boarding.asking = false
+    Boarding.pending = nil
+    Boarding.askedMs = 0
+end
+
 OpRebirth.handlers.rescue = function(args)
+    if not args then return end
     Boarding.landed = {id = args.id, x = args.x, y = args.y, open = args.open,
                        untilMs = OpRebirth.nowMs() + ((args.wait or 120) + 30) * 1000}
     if OpRebirth.Effects then OpRebirth.Effects.mark("rescue", args.x, args.y, args.wait or 120) end
@@ -124,9 +195,10 @@ OpRebirth.handlers.rescue = function(args)
 end
 
 OpRebirth.handlers.boarded = function(args)
+    if not (args and args.x and args.y) then return end
     Boarding.landed = nil
     Boarding.pending = {x = args.x, y = args.y, at = OpRebirth.nowMs() + Boarding.FADE_MS}
-    pcall(function() UIManager.FadeOut(1.5) end)
+    fadeOut(1.5)
     local player = getPlayer()
     note(player, "UI_OpRebirth_RescueBoarded")
 end
@@ -134,6 +206,8 @@ end
 if not Boarding.registered and Events then
     Boarding.registered = true
     Events.OnTick.Add(function() pcall(Boarding.tick) end)
+    if Events.OnMainMenuEnter then Events.OnMainMenuEnter.Add(Boarding.clear) end
+    if Events.OnDisconnect then Events.OnDisconnect.Add(Boarding.clear) end
 end
 
 return Boarding
